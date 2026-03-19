@@ -35,6 +35,8 @@ Universal C++ naming, formatting, and organization conventions.
 
 ### Template Parameters
 - `T` prefix for type params: `TResult`, `TError`.
+- Non-type template parameters: camelCase (`size`, `maxCount`).
+- C++20 Concept names: PascalCase adjectives (`Sortable`, `Serializable`, `Hashable`).
 
 ### Namespaces
 - PascalCase. Compact declarations.

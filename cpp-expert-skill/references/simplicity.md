@@ -193,6 +193,28 @@ void ValidateAndStoreUserProfile(UserProfile* pProfile);
 - **Functions**: verb + noun, as long as needed for clarity
 - **Classes**: noun or noun phrase, as long as needed
 
+## Value Semantics by Default
+
+Types that behave like values -- copyable, comparable, storable in containers without pointer indirection -- are simpler to reason about, test, and compose. Make value semantics your default design choice.
+
+```cpp
+// Good: Value types -- no ownership questions, no lifetime issues
+struct Point { double x, y; };
+struct DateRange { Date start, end; };
+struct Money { int64_t cents; Currency currency; };
+
+// Values compose naturally
+std::vector<Point> polygon;          // No pointer management
+auto center = Midpoint(p1, p2);      // Clear semantics
+```
+
+### When to Choose Reference Semantics
+- Polymorphism (interface + implementations) -- use `unique_ptr<IBase>`
+- Objects with identity (connections, threads, sessions)
+- Very large objects where copying is prohibitively expensive
+
+**Test**: If you can meaningfully compare two instances for equality by their contents, it should probably be a value type.
+
 ## Delete Code Ruthlessly
 
 Dead code is worse than no code. It misleads readers, causes merge conflicts, and rots.
@@ -205,11 +227,12 @@ Dead code is worse than no code. It misleads readers, causes merge conflicts, an
 ## Key Rules
 
 1. **Eliminate special cases** -- find the abstraction that handles everything uniformly.
-2. **Write for the reader** -- optimize for comprehension, not keystrokes.
-3. **Functions: 5-15 lines, one purpose.** Max nesting depth: 3.
-4. **Early returns** -- flatten control flow, don't nest.
-5. **Minimize state** -- every variable is a liability.
-6. **Don't over-abstract** -- abstraction must earn its indirection cost.
-7. **Comments explain WHY, not WHAT.**
-8. **Names are design** -- if the name is good, the comment is unnecessary.
-9. **Delete dead code** -- commented-out code, unused functions, stale TODOs.
+2. **Value semantics by default** -- types that behave like values are simpler to reason about.
+3. **Write for the reader** -- optimize for comprehension, not keystrokes.
+4. **Functions: 5-15 lines, one purpose.** Max nesting depth: 3.
+5. **Early returns** -- flatten control flow, don't nest.
+6. **Minimize state** -- every variable is a liability.
+7. **Don't over-abstract** -- abstraction must earn its indirection cost.
+8. **Comments explain WHY, not WHAT.**
+9. **Names are design** -- if the name is good, the comment is unnecessary.
+10. **Delete dead code** -- commented-out code, unused functions, stale TODOs.

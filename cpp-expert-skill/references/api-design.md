@@ -135,7 +135,10 @@ public:
 
 // Parameters: const ref for read-only access
 void Print(const std::string& message);
-void Process(const std::vector<Item>& items);
+
+// Prefer std::span over const vector& for contiguous range parameters (C++20)
+// Accepts vector, array, C-array -- doesn't force caller to use a specific container
+void Process(std::span<const Item> items);  // Better than const std::vector<Item>&
 ```
 
 ## Principle 5: Predictable Lifecycle
@@ -191,9 +194,9 @@ How a function reports errors is a design decision, not an afterthought.
 
 ```cpp
 // Good: Clear error semantics -- caller knows what to expect
-[[nodiscard]] std::optional<Value> Find(Key key) const;     // Absence is normal
-[[nodiscard]] Expected<Value, Error> Parse(string_view s);   // Failure carries info
-void Insert(Key key, Value value);                           // Throws on failure
+[[nodiscard]] std::optional<Value> Find(Key key) const;       // Absence is normal
+[[nodiscard]] std::expected<Value, Error> Parse(string_view s); // Failure carries info (C++23)
+void Insert(Key key, Value value);                             // Throws on failure
 ```
 
 ### Use `[[nodiscard]]` for Functions Where Ignoring the Return Is a Bug
@@ -225,7 +228,9 @@ bool IsEmpty() const;      // Not IsEmpty() here and HasItems() there
 2. **Minimal surface area** -- expose only what's needed; private by default.
 3. **Ownership in the signature** -- `unique_ptr` = transfer, raw ptr = borrow, `const&` = read.
 4. **`const` everything** that doesn't need to mutate.
-5. **RAII lifecycle** -- ready after construction, clean up in destructor.
-6. **Value semantics when possible** -- simpler to reason about than pointers.
-7. **`[[nodiscard]]`** for functions where ignoring the return is a bug.
-8. **Symmetry** -- consistent naming, predictable pairs.
+5. **`std::span`** for contiguous range parameters -- don't force a specific container on callers.
+6. **RAII lifecycle** -- ready after construction, clean up in destructor.
+7. **Value semantics when possible** -- simpler to reason about than pointers.
+8. **`std::expected`** for operations that can fail with diagnostic info (C++23).
+9. **`[[nodiscard]]`** for functions where ignoring the return is a bug.
+10. **Symmetry** -- consistent naming, predictable pairs.

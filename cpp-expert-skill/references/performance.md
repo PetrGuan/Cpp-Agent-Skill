@@ -2,6 +2,12 @@
 
 Performance in C++ means understanding the machine. Not premature optimization -- **informed design decisions** that avoid needlessly slow patterns from the start.
 
+## The Zero-Overhead Principle (Stroustrup)
+
+> "What you don't use, you don't pay for. What you do use, you couldn't hand-code any better."
+
+This principle justifies using `constexpr`, templates, `std::array`, and inline functions -- they compile down to the same code you'd write by hand, with better safety. Choose abstractions that the compiler can eliminate entirely.
+
 ## Rule Zero: Measure First
 
 Never optimize based on intuition. Profile, identify the hotspot, optimize it, measure again.
@@ -110,6 +116,38 @@ std::vector<Item> BuildItems()
     // ... populate ...
     return result;  // NRVO: no copy, no move
 }
+```
+
+### `noexcept` Move Is Critical for Performance
+
+`std::vector` will only move elements during reallocation if the move constructor is `noexcept`. Without it, vector silently falls back to **copying** for exception safety. This is one of the most common silent performance regressions.
+
+```cpp
+// Bad: vector will COPY during reallocation
+Widget(Widget&& other);
+
+// Good: vector will MOVE during reallocation
+Widget(Widget&& other) noexcept;
+```
+
+**Rule**: Always mark move constructors and move assignment operators `noexcept`.
+
+## Prefer Algorithms Over Raw Loops
+
+Standard algorithms are more expressive, less error-prone (no off-by-one), and often better optimized.
+
+```cpp
+// Bad: Raw loop
+int total = 0;
+for (size_t i = 0; i < items.size(); ++i)
+    total += items[i].Score();
+
+// Good: Algorithm
+int total = std::accumulate(items.begin(), items.end(), 0,
+    [](int sum, const auto& item) { return sum + item.Score(); });
+
+// Better: C++20 ranges with projection
+auto highScorers = items | std::views::filter([](const auto& i) { return i.Score() > 100; });
 ```
 
 ## Algorithmic Awareness
@@ -231,12 +269,15 @@ class Base {
 
 ## Key Rules
 
-1. **Measure first** -- but don't write needlessly slow code while waiting to measure.
-2. **Think about data layout** -- contiguous > pointer-chasing. `vector` is the default.
-3. **Avoid allocations in hot paths** -- reserve, pre-allocate, use stack buffers.
-4. **Move, don't copy** -- especially containers, strings, and unique_ptrs.
-5. **Pass by `string_view`** -- avoid string copies in function parameters.
-6. **`constexpr` for compile-time work** -- tables, constants, computations.
-7. **Right container for the job** -- don't use `map` when `unordered_map` or `vector` is better.
-8. **Common case first** -- structure branches for the hot path.
-9. **Virtual functions are fine** -- except in measured hot loops.
+1. **Zero-overhead abstractions** -- use abstractions the compiler can eliminate entirely.
+2. **Measure first** -- but don't write needlessly slow code while waiting to measure.
+3. **Think about data layout** -- contiguous > pointer-chasing. `vector` is the default.
+4. **Avoid allocations in hot paths** -- reserve, pre-allocate, use stack buffers.
+5. **Move, don't copy** -- especially containers, strings, and unique_ptrs.
+6. **Mark moves `noexcept`** -- required for `std::vector` optimization.
+7. **Prefer algorithms over raw loops** -- `std::ranges`, `std::transform`, `std::accumulate`.
+8. **Pass by `string_view`** -- avoid string copies in function parameters.
+9. **`constexpr` for compile-time work** -- tables, constants, computations.
+10. **Right container for the job** -- don't use `map` when `unordered_map` or `vector` is better.
+11. **Common case first** -- structure branches for the hot path.
+12. **Virtual functions are fine** -- except in measured hot loops.

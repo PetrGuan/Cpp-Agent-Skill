@@ -1,17 +1,20 @@
 ---
 name: cpp-expert-skill
-description: Write, review, or improve C++ code following best practices for memory management, concurrency, performance, error handling, API design, and modern C++ idioms (C++17/20). Use when building new C++ features, refactoring existing code, reviewing code quality, or adopting modern C++ patterns.
+description: Write, review, or improve C++ code following best practices for memory management, concurrency, performance, error handling, API design, and modern C++ idioms (C++17/20/23). Use when building new C++ features, refactoring existing code, reviewing code quality, or adopting modern C++ patterns. Aligned with the C++ Core Guidelines (Stroustrup & Sutter).
 ---
 
 # C++ Expert Skill
 
 ## Operating Rules
 
+- Follow the [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/) (Stroustrup & Sutter) as the authoritative reference
 - Consult `references/style.md` at the start of every task for naming and formatting conventions
-- Prefer modern C++ (C++17/20) idioms over legacy patterns
-- Focus on correctness, safety, and performance; present optimizations as suggestions unless they address correctness
+- Prefer modern C++ (C++17/20/23) idioms over legacy patterns
+- Focus on type safety, resource safety, and performance; present optimizations as suggestions unless they address correctness
+- Zero-overhead principle: choose abstractions the compiler can eliminate entirely
 - Default to `std::unique_ptr` for ownership; raw pointers are non-owning
 - RAII for all resource management — locks, handles, state restoration
+- Rule of Zero: prefer compiler-generated special members; Rule of Five if you must define any
 - Encourage simplicity: remove the need > use existing > write simple > write clever
 - Use `enum class` exclusively, never plain `enum`
 - Error paths should be flat — early returns, not deep nesting
@@ -60,8 +63,10 @@ These are hard rules -- violations are always bugs:
 
 - [ ] Every heap-allocated object has exactly one clear owner
 - [ ] `std::unique_ptr` for exclusive ownership; raw pointers are non-owning only
-- [ ] RAII for all locks — never manual `lock()`/`unlock()`
+- [ ] Rule of Zero: no custom destructor/copy/move unless managing a raw resource; Rule of Five if any are defined
+- [ ] RAII for all locks — never manual `lock()`/`unlock()`; `std::scoped_lock` for multiple mutexes
 - [ ] No reference captures (`[&]`) in async/queued/stored lambdas
+- [ ] Move constructors and move assignment are `noexcept` (required for `std::vector` optimization)
 - [ ] `enum class` used exclusively, never plain `enum`
 - [ ] Exceptions caught by `const` reference, never by value
 - [ ] Destructors are `noexcept`
